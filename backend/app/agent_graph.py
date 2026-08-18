@@ -43,17 +43,32 @@ async def plan_node(state: AgentState) -> dict:
         f"- {d['_id']}: {d['filename']} — {d.get('summary', 'No summary')}"
         for d in documents
     )
-    prompt = f"""You are DocuMentor's planning node. Given a question and available documents, decide which documents to search and what sub-queries to run.
+    prompt = f"""You are DocuMentor's planning node. Your job is to break down the user's question into search sub-queries against the available documents.
+
+CRITICAL RULES:
+1. If the question contains multiple parts (connected by 'and', 'also', commas, or semicolons), you MUST create a SEPARATE sub-query for EACH part.
+2. Each sub-query must target ONE specific document.
+3. Use the document summaries below to decide which documents are relevant to EACH part of the question.
 
 Available documents:
 {docs_block}
 
-Question: {state.question}
+User question: {state.question}
 
-Respond with JSON array of objects with keys: document_id (string), sub_query (string).
-Example: [{{"document_id": "...", "sub_query": "what is X"}}]
-If no documents are relevant, respond with empty array: []"""
-    result = await llm.call(settings.plan_model, prompt, system="You are a search planner. Respond only with valid JSON.", max_tokens=512)
+Respond with a JSON array. Each element has:
+- "document_id": the document's _id string
+- "sub_query": a focused search query for ONE aspect of the question
+
+Examples:
+- Simple question: [{{"document_id": "abc123", "sub_query": "what is X"}}]
+- Multi-part question 'What is X and how does Y work?': [
+    {{"document_id": "abc123", "sub_query": "what is X"}},
+    {{"document_id": "abc123", "sub_query": "how does Y work"}}
+  ]
+- If no documents are relevant: []
+
+Always respond with ONLY the JSON array, no explanation."""
+    result = await llm.call(settings.plan_model, prompt, system="You are a search planner. Respond only with valid JSON.", max_tokens=1024)
     try:
         cleaned = result.strip().removeprefix("```json").removesuffix("```").strip()
         sub_queries = json.loads(cleaned)
