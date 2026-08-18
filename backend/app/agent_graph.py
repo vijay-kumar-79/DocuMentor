@@ -130,7 +130,7 @@ If sufficient is true, reformulated_query can be empty."""
         "sufficient_evidence": sufficient,
         "iteration_count": state.iteration_count + 1,
         "trace": [*state.trace, trace_entry],
-        "sub_queries": [{"document_id": state.sub_queries[0].get("document_id", ""), "sub_query": reformulated}] if reformulated else state.sub_queries,
+        "sub_queries": [{"document_id": state.sub_queries[0].get("document_id", ""), "sub_query": reformulated}] if reformulated and state.sub_queries else state.sub_queries,
     }
 
 

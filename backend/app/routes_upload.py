@@ -42,7 +42,7 @@ async def run_ingestion(document_id: ObjectId, data: bytes, store: MongoStore, e
             settings.plan_model,
             f"Summarize this document in 2-3 sentences:\n\n{full_text}",
             system="You are a document summarizer. Be concise.",
-            max_tokens=256,
+            max_tokens=1024,
         )
         await asyncio.to_thread(store.mark_document_ready, document_id, page_count, summary)
     except Exception as exc:
